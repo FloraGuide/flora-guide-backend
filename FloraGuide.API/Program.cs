@@ -20,6 +20,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddHttpClient<IFlowerIdentificationService, FlowerIdentificationService>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddCors(options =>
