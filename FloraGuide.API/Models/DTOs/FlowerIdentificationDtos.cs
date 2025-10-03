@@ -9,7 +9,17 @@ public record FlowerIdentificationResponse(
     string? PlantName,
     double? Probability,
     string? ScientificName,
-    string? Message
+    string? SimilarImages,
+    string? Message,
+    string? Category ,
+    double? MinTemp,
+    double? MaxTemp,
+    double? MinSoilMoist,
+    double? MaxSoilMoist,
+    double? MinEnvHumid,
+    double? MaxEnvHumid,
+    double? MinLightLux,
+    double? MaxLightLux
 );
 
 public record PlantIdApiResponse(
@@ -18,4 +28,19 @@ public record PlantIdApiResponse(
     string? PlantName,
     double? IdentificationProbability,
     string? ScientificName
+);
+
+public record PlantDetailsResponse(
+    string? Alias,
+    string? Category,
+    string? DisplayPid,
+    double? MinTemp,
+    double? MaxTemp,
+    double? MinSoilMoist,
+    double? MaxSoilMoist,
+    double? MinEnvHumid,
+    double? MaxEnvHumid,
+    double? MinLightLux,
+    double? MaxLightLux,
+    string? CommonName
 );
