@@ -18,6 +18,7 @@ public class FlowerIdentificationService : IFlowerIdentificationService
     private readonly IConfiguration _configuration;
     private readonly string _plantIdApiKey;
     private readonly string _plantbookApiKey;
+    private readonly string _perenualApiKey;
     private readonly ILogger<FlowerIdentificationService> _logger;
 
     public FlowerIdentificationService(
@@ -31,6 +32,8 @@ public class FlowerIdentificationService : IFlowerIdentificationService
         _plantIdApiKey = configuration["PlantId:ApiKey"] 
             ?? throw new InvalidOperationException("PlantId API Key not configured");
         _plantbookApiKey = configuration["Plantbook:ApiKey"]
+           ?? throw new InvalidOperationException("plantbook API Key not configured");
+        _perenualApiKey = configuration["Perenual:ApiKey"]
            ?? throw new InvalidOperationException("Perenual API Key not configured");
     }
 
@@ -150,13 +153,13 @@ public class FlowerIdentificationService : IFlowerIdentificationService
             plantScientificName=NormalizePlantName(plantScientificName);
             var plantDetails = await GetPlantInfoAsync(plantScientificName);
             var wikiSummary = await FetchWikipediaSummary(plantScientificName);
-
+            var commonName = await FetchPerenualCommonName(plantScientificName);
 
 
 
             return new FlowerIdentificationResponse(
                 Success: true,
-                PlantName: plantDetails?.Alias,
+                PlantName: commonName,
                 Probability: plantProbability,
                 ScientificName:plantScientificName,
                 SimilarImages: similarImage,
@@ -278,6 +281,55 @@ public class FlowerIdentificationService : IFlowerIdentificationService
             return null;
         }
     }
+    
+    private async Task<String> FetchPerenualCommonName(string scientificName)
+    {
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("FloraGuideApp/1.0");
+
+        try
+        {
+            string listUrl = $"https://www.perenual.com/api/v2/species-list?key={_perenualApiKey}&q={Uri.EscapeDataString(scientificName)}";
+
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                var listResp = await _httpClient.GetAsync(listUrl);
+
+                if (listResp.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+                {
+                    // si l’API renvoie un header Retry-After, respecte-le
+                    if (listResp.Headers.TryGetValues("Retry-After", out var values))
+                    {
+                        if (int.TryParse(values.FirstOrDefault(), out int seconds))
+                            await Task.Delay(TimeSpan.FromSeconds(seconds));
+                    }
+                    else
+                    {
+                        // sinon, backoff exponentiel
+                        await Task.Delay((int)Math.Pow(2, attempt) * 1000);
+                    }
+                    continue;
+                }
+
+                if (!listResp.IsSuccessStatusCode) return null;
+
+                var listJson = await listResp.Content.ReadAsStringAsync();
+                var listData = JObject.Parse(listJson);
+                var speciesArray = listData["data"] as JArray;
+                _logger.LogInformation("Perenual species count: {count}", speciesArray?.Count ?? 0);
+
+                if (speciesArray == null || !speciesArray.Any()) return null;
+
+                var common_name= speciesArray.First["common_name"]?.ToString();
+                return common_name;
+            }
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+    
     string NormalizePlantName(string name)
     {
         // Remplacer les tirets par des espaces
