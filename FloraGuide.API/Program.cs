@@ -6,6 +6,9 @@ using FloraGuide.API.Services.Interfaces;
 using FloraGuide.API.Services.Implementations;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.SetMinimumLevel(LogLevel.Information);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -20,6 +23,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddHttpClient<IFlowerIdentificationService, FlowerIdentificationService>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddCors(options =>
@@ -52,5 +56,6 @@ if (app.Environment.IsProduction())
     var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await context.Database.MigrateAsync();
 }
+
 
 app.Run();

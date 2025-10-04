@@ -1,0 +1,35 @@
+using Microsoft.AspNetCore.Mvc;
+using FloraGuide.API.Models.DTOs;
+using FloraGuide.API.Services.Interfaces;
+
+namespace FloraGuide.API.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class FlowerController : ControllerBase
+{
+    private readonly IFlowerIdentificationService _flowerIdentificationService;
+
+    public FlowerController(IFlowerIdentificationService flowerIdentificationService)
+    {
+        _flowerIdentificationService = flowerIdentificationService;
+    }
+
+    [HttpPost("identify")]
+    public async Task<IActionResult> IdentifyFlower([FromBody] FlowerIdentificationRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.ImageBase64))
+        {
+            return BadRequest(new { message = "Image data is required" });
+        }
+
+        var result = await _flowerIdentificationService.IdentifyFlowerAsync(request.ImageBase64);
+
+        if (!result.Success)
+        {
+            return BadRequest(new { message = result.Message });
+        }
+
+        return Ok(result);
+    }
+}
