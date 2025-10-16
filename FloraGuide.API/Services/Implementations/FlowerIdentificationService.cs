@@ -5,6 +5,7 @@ using System.Buffers.Text;
 using System.Diagnostics;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -37,7 +38,7 @@ public class FlowerIdentificationService : IFlowerIdentificationService
            ?? throw new InvalidOperationException("Perenual API Key not configured");
     }
 
-    public async Task<FlowerIdentificationResponse> IdentifyFlowerAsync(string imageBase64)
+    public async Task<FlowerIdentificationListResponse> IdentifyFlowerAsync(string imageBase64)
     {
         try
         {
@@ -56,23 +57,12 @@ public class FlowerIdentificationService : IFlowerIdentificationService
 
             if (!response.IsSuccessStatusCode)
             {
-                return new FlowerIdentificationResponse(
-                Success: false,
-                PlantName: null,
-                Probability: null,
-                ScientificName: null,
-                SimilarImages: null,
-                Message: $"Error:{responseString}",
-                Category: null,
-                MinTemp: null,
-                MaxTemp: null,
-                MinSoilMoist: null,
-                MaxSoilMoist: null,
-                MinEnvHumid: null,
-                MaxEnvHumid: null,
-                MinLightLux: null,
-                MaxLightLux: null
-            );
+                return new FlowerIdentificationListResponse(
+                 Success: false,
+                 Message: $"Error: {responseString}",
+                 Plants: new()
+             );
+
             }
 
             var data = Newtonsoft.Json.Linq.JObject.Parse(responseString);
@@ -83,106 +73,86 @@ public class FlowerIdentificationService : IFlowerIdentificationService
 
             if (!isPlant || probability < 0.5) 
             {
-                return new FlowerIdentificationResponse(
-                     Success: false,
-                     PlantName: null,
-                     Probability: 0,
-                     ScientificName: null,
-                     SimilarImages: null,
-                     Message: $"Error: no plant identified",
-                     Category: null,
-                    MinTemp: null,
-                    MaxTemp: null,
-                    MinSoilMoist: null,
-                    MaxSoilMoist: null,
-                    MinEnvHumid: null,
-                    MaxEnvHumid: null,
-                    MinLightLux: null,
-                    MaxLightLux: null
-                );
+                return new FlowerIdentificationListResponse(
+                       Success: false,
+                       Message: "No plant identified, please take another picture",
+                       Plants: new()
+                   );
             }
 
             var suggestions = data["result"]?["classification"]?["suggestions"];
             if (suggestions == null || !suggestions.Any())
             {
-                return new FlowerIdentificationResponse(
-                     Success: false,
-                     PlantName: null,
-                     Probability: 0,
-                     ScientificName: null,
-                     SimilarImages: null,
-                     Message: $"Error: no plant identified",
-                     Category: null,
-                    MinTemp: null,
-                    MaxTemp: null,
-                    MinSoilMoist: null,
-                    MaxSoilMoist: null,
-                    MinEnvHumid: null,
-                    MaxEnvHumid: null,
-                    MinLightLux: null,
-                    MaxLightLux: null
+                return new FlowerIdentificationListResponse(
+                    Success: false,
+                    Message: "No plant identified, please take another picture",
+                    Plants: new()
                 );
             }
 
-            var firstSuggestion = suggestions.First();
-            var plantScientificName = firstSuggestion["name"]?.ToString();
-            var plantProbability = firstSuggestion["probability"]?.ToObject<double>() ?? 0.0;
-            var similarImage = firstSuggestion["similar_images"]?.FirstOrDefault()?["url"]?.ToString();
-
-            if (plantScientificName == null)
+            var plants = new List<FlowerIdentificationResponse>();
+            foreach (var suggestion in suggestions)
             {
-                return new FlowerIdentificationResponse(
-                     Success: false,
-                     PlantName: null,
-                     Probability: 0,
-                     ScientificName: null,
-                     SimilarImages: null,
-                     Message: $"Error: no plant identified , scientific name null",
-                     Category: null,
-                    MinTemp: null,
-                    MaxTemp: null,
-                    MinSoilMoist: null,
-                    MaxSoilMoist: null,
-                    MinEnvHumid: null,
-                    MaxEnvHumid: null,
-                    MinLightLux: null,
-                    MaxLightLux: null
-                );
+                var plantScientificName = suggestion["name"]?.ToString();
+                var plantProbability = suggestion["probability"]?.ToObject<double>() ?? 0.0;
+                var similarImage = suggestion["similar_images"]?.FirstOrDefault()?["url"]?.ToString();
+
+                plants.Add(new FlowerIdentificationResponse(
+                    Probability: plantProbability,
+                    ScientificName: plantScientificName,
+                    SimilarImages: similarImage
+                ));
             }
-           
-            plantScientificName=NormalizePlantName(plantScientificName);
-            var plantDetails = await GetPlantInfoAsync(plantScientificName);
-            var wikiSummary = await FetchWikipediaSummary(plantScientificName);
-            var commonName = await FetchPerenualCommonName(plantScientificName);
 
-
-
-            return new FlowerIdentificationResponse(
+            return new FlowerIdentificationListResponse(
                 Success: true,
-                PlantName: commonName,
-                Probability: plantProbability,
-                ScientificName:plantScientificName,
-                SimilarImages: similarImage,
-                Message: wikiSummary,
-                Category: plantDetails?.Category,
-                MinTemp: plantDetails?.MinTemp,
-                MaxTemp: plantDetails?.MaxTemp,
-                MinSoilMoist: plantDetails?.MinSoilMoist,
-                MaxSoilMoist: plantDetails?.MaxSoilMoist,
-                MinEnvHumid: plantDetails?.MinEnvHumid,
-                MaxEnvHumid: plantDetails?.MaxEnvHumid,
-                MinLightLux: plantDetails?.MinLightLux,
-                MaxLightLux: plantDetails?.MaxLightLux
+                Message: "Success",
+                Plants: plants
             );
         }
         catch (Exception ex)
         {
-            return new FlowerIdentificationResponse(
-                Success: false,
+            return new FlowerIdentificationListResponse(
+               Success: false,
+               Message: $"Error: {ex.Message}",
+               Plants: new()
+             );
+        }
+    }
+    public async Task<FlowerDetailResponse> GetPlantDetailsAsync(FlowerIdentificationResponse plant)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(plant.ScientificName))
+                return null;
+
+            var plantScientificName = NormalizePlantName(plant.ScientificName);
+            var plantInfo = await GetPlantBookInfoAsync(plantScientificName);
+            var wikiSummary = await FetchWikipediaSummary(plantScientificName);
+            var commonName = await FetchPerenualCommonName(plantScientificName);
+
+            return new FlowerDetailResponse(
+                PlantName: commonName,
+                ScientificName: plant.ScientificName,
+                SimilarImages: plant.SimilarImages,
+                Message: wikiSummary,
+                Category: plantInfo.Category,
+                MinTemp: plantInfo.MinTemp,
+                MaxTemp: plantInfo.MaxTemp,
+                MinSoilMoist: plantInfo.MinSoilMoist,
+                MaxSoilMoist: plantInfo.MaxSoilMoist,
+                MinEnvHumid: plantInfo.MinEnvHumid,
+                MaxEnvHumid: plantInfo.MaxEnvHumid,
+                MinLightLux: plantInfo.MinLightLux,
+                MaxLightLux: plantInfo.MaxLightLux
+        );
+        }
+        catch (Exception ex)
+        {
+            return new FlowerDetailResponse(
                 PlantName: null,
-                Probability: null,
-                ScientificName: null,
-                SimilarImages: null,
+                ScientificName: plant.ScientificName,
+                SimilarImages: plant.SimilarImages,
                 Message: $"Error: {ex.Message}",
                 Category: null,
                 MinTemp: null,
@@ -192,14 +162,12 @@ public class FlowerIdentificationService : IFlowerIdentificationService
                 MinEnvHumid: null,
                 MaxEnvHumid: null,
                 MinLightLux: null,
-                MaxLightLux: null
-
-
-            );
+                MaxLightLux: null);
         }
     }
 
-    private async Task<PlantDetailsResponse> GetPlantInfoAsync(string scientificName)
+
+    private async Task<PlantBookDetailsResponse> GetPlantBookInfoAsync(string scientificName)
     {
 
         try
@@ -234,7 +202,7 @@ public class FlowerIdentificationService : IFlowerIdentificationService
             var data = detailJson.RootElement;
 
             // 3️⃣ Mapper les champs sur l'objet PlantInfo
-            var result = new PlantDetailsResponse(
+            var result = new PlantBookDetailsResponse(
                 Alias: data.GetProperty("alias").GetString(),
                 Category: data.GetProperty("category").GetString(),
                 DisplayPid: data.GetProperty("display_pid").GetString(),

@@ -32,4 +32,19 @@ public class FlowerController : ControllerBase
 
         return Ok(result);
     }
+
+    [HttpPost("details")]
+    public async Task<IActionResult> GetFlowerDetails([FromQuery] FlowerIdentificationResponse plant)
+    {
+        if (string.IsNullOrWhiteSpace(plant.ScientificName))
+        {
+            return BadRequest(new { message = "No flower furnished" });
+        }
+        var result = await _flowerIdentificationService.GetPlantDetailsAsync(plant);
+        if (result == null)
+        {
+            return NotFound(new { message = "Flower details not found" });
+        }
+        return Ok(result);
+    }
 }
