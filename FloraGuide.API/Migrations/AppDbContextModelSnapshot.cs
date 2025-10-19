@@ -22,6 +22,119 @@ namespace FloraGuide.API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FloraGuide.API.Models.Entities.Favorite", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PlantIdentificationId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlantIdentificationId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("idx_favorites_user");
+
+                    b.HasIndex("UserId", "PlantIdentificationId")
+                        .IsUnique();
+
+                    b.ToTable("Favorites");
+                });
+
+            modelBuilder.Entity("FloraGuide.API.Models.Entities.PlantIdentification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdditionalInfo")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CareTips")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("IdentifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("MaxEnvHumid")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("MaxLightLux")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("MaxSoilMoist")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("MaxTemp")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("MinEnvHumid")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("MinLightLux")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("MinSoilMoist")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("MinTemp")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PlantName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<double?>("Probability")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("ScientificName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("SimilarImages")
+                        .HasColumnType("text");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdentifiedAt")
+                        .HasDatabaseName("idx_plantident_date");
+
+                    b.HasIndex("PlantName")
+                        .HasDatabaseName("idx_plantident_name");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("idx_plantident_user");
+
+                    b.ToTable("PlantIdentifications");
+                });
+
             modelBuilder.Entity("FloraGuide.API.Models.Entities.User", b =>
                 {
                     b.Property<int>("Id")
@@ -66,6 +179,48 @@ namespace FloraGuide.API.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("FloraGuide.API.Models.Entities.Favorite", b =>
+                {
+                    b.HasOne("FloraGuide.API.Models.Entities.PlantIdentification", "PlantIdentification")
+                        .WithMany("Favorites")
+                        .HasForeignKey("PlantIdentificationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FloraGuide.API.Models.Entities.User", "User")
+                        .WithMany("Favorites")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("PlantIdentification");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FloraGuide.API.Models.Entities.PlantIdentification", b =>
+                {
+                    b.HasOne("FloraGuide.API.Models.Entities.User", "User")
+                        .WithMany("PlantIdentifications")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FloraGuide.API.Models.Entities.PlantIdentification", b =>
+                {
+                    b.Navigation("Favorites");
+                });
+
+            modelBuilder.Entity("FloraGuide.API.Models.Entities.User", b =>
+                {
+                    b.Navigation("Favorites");
+
+                    b.Navigation("PlantIdentifications");
                 });
 #pragma warning restore 612, 618
         }
