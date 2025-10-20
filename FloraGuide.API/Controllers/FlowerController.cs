@@ -34,7 +34,7 @@ public class FlowerController : ControllerBase
     }
 
     [HttpPost("details")]
-    public async Task<IActionResult> GetFlowerDetails([FromQuery] FlowerIdentificationResponse plant)
+    public async Task<IActionResult> GetFlowerDetails([FromBody] FlowerIdentificationResponse plant)
     {
         if (string.IsNullOrWhiteSpace(plant.ScientificName))
         {
