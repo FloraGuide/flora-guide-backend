@@ -96,11 +96,13 @@ public class FlowerIdentificationService : IFlowerIdentificationService
                 var plantScientificName = suggestion["name"]?.ToString();
                 var plantProbability = suggestion["probability"]?.ToObject<double>() ?? 0.0;
                 var similarImage = suggestion["similar_images"]?.FirstOrDefault()?["url"]?.ToString();
+                var plantName = await FetchPerenualCommonName(NormalizePlantName( plantScientificName));
 
                 plants.Add(new FlowerIdentificationResponse(
                     Probability: plantProbability,
                     ScientificName: plantScientificName,
-                    SimilarImages: similarImage
+                    SimilarImages: similarImage,
+                    PlantName: plantName
                 ));
             }
 
@@ -129,10 +131,9 @@ public class FlowerIdentificationService : IFlowerIdentificationService
             var plantScientificName = NormalizePlantName(plant.ScientificName);
             var plantInfo = await GetPlantBookInfoAsync(plantScientificName);
             var wikiSummary = await FetchWikipediaSummary(plantScientificName);
-            var commonName = await FetchPerenualCommonName(plantScientificName);
 
             return new FlowerDetailResponse(
-                PlantName: commonName,
+                PlantName: plant.PlantName,
                 ScientificName: plant.ScientificName,
                 SimilarImages: plant.SimilarImages,
                 Message: wikiSummary,
