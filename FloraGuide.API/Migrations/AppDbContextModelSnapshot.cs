@@ -107,9 +107,6 @@ namespace FloraGuide.API.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<double?>("Probability")
-                        .HasColumnType("decimal(5,2)");
-
                     b.Property<string>("ScientificName")
                         .IsRequired()
                         .HasMaxLength(200)

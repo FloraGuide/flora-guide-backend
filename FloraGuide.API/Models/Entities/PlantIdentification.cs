@@ -8,7 +8,6 @@ public class PlantIdentification
     public string? SimilarImages { get; set; }
     public string ScientificName { get; set; } = string.Empty;
     public string? Category { get; set; }
-    public double? Probability { get; set; }
     public string? Description { get; set; }
     public string? CareTips { get; set; }
     public double? MinTemp { get; set; }

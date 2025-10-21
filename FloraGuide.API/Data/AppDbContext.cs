@@ -39,7 +39,6 @@ public class AppDbContext : DbContext
             entity.Property(e => e.ScientificName).IsRequired().HasMaxLength(200);
             entity.Property(e => e.PlantName).HasMaxLength(200);
             entity.Property(e => e.Category).HasMaxLength(200);
-            entity.Property(e => e.Probability).HasColumnType("decimal(5,2)");
 
             entity.HasOne(e => e.User)
                 .WithMany(u => u.PlantIdentifications)
