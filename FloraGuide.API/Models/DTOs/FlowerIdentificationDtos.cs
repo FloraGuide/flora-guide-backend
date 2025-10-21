@@ -29,7 +29,8 @@ public record FlowerIdentificationListResponse(
 public  record FlowerIdentificationResponse(
     double Probability,
     string? ScientificName,
-    string? SimilarImages
+    string? SimilarImages,
+    string? PlantName
 );
 
 public record PlantIdApiResponse(
