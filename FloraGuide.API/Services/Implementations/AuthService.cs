@@ -77,7 +77,8 @@ public class AuthService : IAuthService
 
             return new AuthResponse(
                 string.Empty,
-                "Registration successful. Please verify your email."
+                "Registration successful. Please verify your email.",
+                firebaseResponse.LocalId
             );
         }
         catch (Exception ex)
@@ -121,7 +122,7 @@ public class AuthService : IAuthService
                 return new AuthResponse(string.Empty, "Invalid response from Firebase");
             }
 
-            return new AuthResponse(firebaseResponse.IdToken, "Login successful");
+            return new AuthResponse(firebaseResponse.IdToken, "Login successful", firebaseResponse.LocalId);
         }
         catch (Exception ex)
         {

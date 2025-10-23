@@ -13,7 +13,8 @@ public record LoginRequest(
 
 public record AuthResponse(
     string Token,
-    string Message
+    string Message,
+    string? FirebaseUid = null
 );
 
 public record FirebaseAuthResponse(
