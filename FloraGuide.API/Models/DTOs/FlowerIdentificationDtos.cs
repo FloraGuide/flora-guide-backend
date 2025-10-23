@@ -4,10 +4,8 @@ public record FlowerIdentificationRequest(
     string ImageBase64
 );
 
-public record FlowerIdentificationResponse(
-    bool Success,
+public record FlowerDetailResponse(
     string? PlantName,
-    double? Probability,
     string? ScientificName,
     string? SimilarImages,
     string? Message,
@@ -22,6 +20,19 @@ public record FlowerIdentificationResponse(
     double? MaxLightLux
 );
 
+public record FlowerIdentificationListResponse(
+    bool Success,
+    string? Message,
+    List<FlowerIdentificationResponse> Plants
+);
+
+public  record FlowerIdentificationResponse(
+    double Probability,
+    string? ScientificName,
+    string? SimilarImages,
+    string? PlantName
+);
+
 public record PlantIdApiResponse(
     bool IsPlant,
     double PlantProbability,
@@ -30,7 +41,7 @@ public record PlantIdApiResponse(
     string? ScientificName
 );
 
-public record PlantDetailsResponse(
+public record PlantBookDetailsResponse(
     string? Alias,
     string? Category,
     string? DisplayPid,
@@ -44,3 +55,8 @@ public record PlantDetailsResponse(
     double? MaxLightLux,
     string? CommonName
 );
+
+public class SearchRequest
+{
+    public string SearchedName { get; set; } = string.Empty;
+}
