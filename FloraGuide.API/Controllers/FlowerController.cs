@@ -61,9 +61,4 @@ public class FlowerController : ControllerBase
         return Ok(result);
     }
 
-    public class SearchRequest
-    {
-        public string SearchedName { get; set; } = string.Empty;
-    }
-
 }
