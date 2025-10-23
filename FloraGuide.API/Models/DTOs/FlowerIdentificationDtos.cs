@@ -55,3 +55,8 @@ public record PlantBookDetailsResponse(
     double? MaxLightLux,
     string? CommonName
 );
+
+public class SearchRequest
+{
+    public string SearchedName { get; set; } = string.Empty;
+}

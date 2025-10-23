@@ -47,4 +47,18 @@ public class FlowerController : ControllerBase
         }
         return Ok(result);
     }
+
+    [HttpPost("search")]
+    public async Task<IActionResult> GetFlowerList([FromBody] SearchRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.SearchedName))
+            return BadRequest(new { message = "No request furnished" });
+        var result = await _flowerIdentificationService.GetPlantSearchedAsync(request.SearchedName);
+        if (result == null)
+        {
+            return NotFound(new { message = "No Plant corresponding" });
+        }
+        return Ok(result);
+    }
+
 }

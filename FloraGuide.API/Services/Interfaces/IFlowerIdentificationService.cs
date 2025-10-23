@@ -6,4 +6,6 @@ public interface IFlowerIdentificationService
 {
     Task<FlowerIdentificationListResponse> IdentifyFlowerAsync(string imageBase64);
     Task<FlowerDetailResponse> GetPlantDetailsAsync(FlowerIdentificationResponse plant);
+
+    Task<FlowerIdentificationListResponse> GetPlantSearchedAsync(string searchedName);
 }

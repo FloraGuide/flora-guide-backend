@@ -146,12 +146,12 @@ public class FlowerIdentificationService : IFlowerIdentificationService
                 MaxEnvHumid: plantInfo.MaxEnvHumid,
                 MinLightLux: plantInfo.MinLightLux,
                 MaxLightLux: plantInfo.MaxLightLux
-        );
+            );
         }
         catch (Exception ex)
         {
             return new FlowerDetailResponse(
-                PlantName: null,
+                PlantName: plant.PlantName,
                 ScientificName: plant.ScientificName,
                 SimilarImages: plant.SimilarImages,
                 Message: $"Error: {ex.Message}",
@@ -164,6 +164,39 @@ public class FlowerIdentificationService : IFlowerIdentificationService
                 MaxEnvHumid: null,
                 MinLightLux: null,
                 MaxLightLux: null);
+
+        }
+        
+    }
+    
+
+    public async Task<FlowerIdentificationListResponse> GetPlantSearchedAsync(string searchedName)
+    {
+        try
+        {
+            var researchedPlant = await FetchPerenualNames(NormalizePlantName(searchedName));
+            if (researchedPlant == null || !researchedPlant.Any())
+                return new FlowerIdentificationListResponse
+                (
+                    Success : false,
+                    Message : "No plants found for the searched name",
+                    Plants : new()
+                );
+            return new FlowerIdentificationListResponse
+            (
+                Success : true,
+                Message : "Plants found successfully",
+                Plants : researchedPlant
+            );
+        }
+        catch (Exception ex)
+        {
+            return new FlowerIdentificationListResponse
+            (
+                Success : false,
+                Message : "No plants found for the searched name",
+                Plants: new()
+            );
         }
     }
 
@@ -298,7 +331,107 @@ public class FlowerIdentificationService : IFlowerIdentificationService
             return null;
         }
     }
-    
+
+    private async Task<List<FlowerIdentificationResponse>> FetchPerenualNames(string researchedName)
+    {
+        _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("FloraGuideApp/1.0");
+
+        var flowers = new List<FlowerIdentificationResponse>();
+
+        try
+        {
+            string listUrl = $"https://www.perenual.com/api/v2/species-list?key={_perenualApiKey}&q={Uri.EscapeDataString(researchedName)}";
+
+            for (int attempt = 0; attempt < 3; attempt++)
+            {
+                var listResp = await _httpClient.GetAsync(listUrl);
+
+                // Gestion du 429
+                if (listResp.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+                {
+                    if (listResp.Headers.TryGetValues("Retry-After", out var values) &&
+                        int.TryParse(values.FirstOrDefault(), out int seconds))
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(seconds));
+                    }
+                    else
+                    {
+                        await Task.Delay((int)Math.Pow(2, attempt) * 1000);
+                    }
+                    continue;
+                }
+
+                // Arrête les tentatives si OK
+                if (listResp.IsSuccessStatusCode)
+                {
+                    var listJson = await listResp.Content.ReadAsStringAsync();
+                    var listData = JObject.Parse(listJson);
+                    var speciesArray = listData["data"] as JArray;
+
+                    _logger.LogInformation("Perenual species count: {count}", speciesArray?.Count ?? 0);
+
+                    if (speciesArray == null || !speciesArray.Any())
+                        return new List<FlowerIdentificationResponse>();
+
+                    foreach (var species in speciesArray)
+                    {
+                        var commonName = species["common_name"]?.ToString();
+                        var scientificName = "";
+                        var sciToken = species["scientific_name"];
+                        if (sciToken != null)
+                        {
+                            if (sciToken.Type == JTokenType.Array)
+                            {
+                                // prend le premier élément de l'array
+                                scientificName = sciToken.First?.ToString() ?? "";
+                            }
+                            else
+                            {
+                                scientificName = sciToken.ToString();
+                            }
+                        }
+                            var imageUrl = string.Empty;
+
+                            var defaultImageToken = species["default_image"];
+                            if (defaultImageToken != null && defaultImageToken.Type == JTokenType.Object)
+                            {
+                                imageUrl = defaultImageToken["regular_url"]?.ToString() ?? "";
+                                if (string.IsNullOrWhiteSpace(imageUrl))
+                                {
+                                    imageUrl = defaultImageToken["original_url"]?.ToString() ?? "";
+                                }
+                            }
+
+                            // Filtrage basique (optionnel)
+                            if (string.IsNullOrWhiteSpace(commonName) && string.IsNullOrWhiteSpace(scientificName))
+                                continue;
+
+                            flowers.Add(new FlowerIdentificationResponse(
+                                Probability: -1,
+                                ScientificName: scientificName ?? "Unknown",
+                                SimilarImages: imageUrl ?? "",
+                                PlantName: commonName ?? "Unknown"
+                            ));
+                        }
+
+                        break; // sortie de la boucle si succès
+                    }
+              
+                else
+                {
+                    _logger.LogWarning("Perenual API returned {statusCode}", listResp.StatusCode);
+                }
+            }
+
+            return flowers; // toujours retourner une liste, jamais null
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error fetching Perenual data");
+            return new List<FlowerIdentificationResponse>(); // jamais null
+        }
+    }
+
     string NormalizePlantName(string name)
     {
         // Remplacer les tirets par des espaces
