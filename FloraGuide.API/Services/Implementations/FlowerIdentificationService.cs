@@ -123,6 +123,8 @@ public class FlowerIdentificationService : IFlowerIdentificationService
     }
     public async Task<FlowerDetailResponse> GetPlantDetailsAsync(FlowerIdentificationResponse plant)
     {
+        try
+        {
             if (string.IsNullOrWhiteSpace(plant.ScientificName))
                 return null;
 
@@ -144,9 +146,29 @@ public class FlowerIdentificationService : IFlowerIdentificationService
                 MaxEnvHumid: plantInfo.MaxEnvHumid,
                 MinLightLux: plantInfo.MinLightLux,
                 MaxLightLux: plantInfo.MaxLightLux
-        );
+            );
         }
+        catch (Exception ex)
+        {
+            return new FlowerDetailResponse(
+                PlantName: plant.PlantName,
+                ScientificName: plant.ScientificName,
+                SimilarImages: plant.SimilarImages,
+                Message: $"Error: {ex.Message}",
+                Category: null,
+                MinTemp: null,
+                MaxTemp: null,
+                MinSoilMoist: null,
+                MaxSoilMoist: null,
+                MinEnvHumid: null,
+                MaxEnvHumid: null,
+                MinLightLux: null,
+                MaxLightLux: null);
+
+        }
+        
     }
+    
 
     public async Task<FlowerIdentificationListResponse> GetPlantSearchedAsync(string searchedName)
     {
